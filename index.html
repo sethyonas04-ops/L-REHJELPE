@@ -1,236 +1,317 @@
 <!DOCTYPE html>
 <html lang="no">
 <head>
-<meta charset="UTF-8">
-<title>Lærer Hjelp 2.0</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lærer Hjelp 3.0 - AI Læring</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --success: #00b894;
+            --bg: #f0f2f5;
+            --dark: #2d3436;
+            --white: #ffffff;
+        }
 
-<style>
-body {
-  margin:0;
-  font-family:Arial;
-  background:linear-gradient(135deg,#667eea,#764ba2);
-  color:white;
-}
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
 
-.view { display:none; }
-.active { display:block; }
+        /* Topbar & Progress */
+        .topbar {
+            width: 100%;
+            background: var(--white);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
 
-.card {
-  background:white;
-  color:black;
-  padding:25px;
-  border-radius:20px;
-  margin:15px;
-}
+        .stat-box { text-align: center; font-weight: bold; color: var(--primary); }
+        .stat-label { font-size: 12px; color: #636e72; display: block; }
 
-button {
-  padding:18px;
-  border:none;
-  border-radius:15px;
-  background:#667eea;
-  color:white;
-  cursor:pointer;
-  font-size:18px;
-  width:100%;
-  margin-top:10px;
-}
+        .progress-container {
+            width: 200px;
+            height: 12px;
+            background: #dfe6e9;
+            border-radius: 10px;
+            overflow: hidden;
+        }
 
-button:hover { background:#4c5fd7; }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), #55efc4);
+            transition: width 0.5s ease;
+        }
 
-.topbar {
-  padding:15px;
-  background:black;
-  font-size:18px;
-}
+        /* Layout */
+        .view { display: none; width: 100%; max-width: 500px; padding: 20px; box-sizing: border-box; }
+        .active { display: block; animation: fadeIn 0.3s ease; }
 
-textarea, input {
-  width:100%;
-  padding:15px;
-  margin-top:10px;
-  border-radius:10px;
-  border:1px solid #ccc;
-  font-size:16px;
-}
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-.big-btn {
-  font-size:22px;
-  padding:20px;
-}
-</style>
+        .card {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        h2 { margin-top: 0; color: var(--primary); }
+
+        /* Form elements */
+        select, textarea, input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid #eee;
+            border-radius: 15px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, textarea:focus { border-color: var(--primary); }
+
+        button {
+            padding: 16px;
+            border: none;
+            border-radius: 15px;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+        }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(108, 92, 231, 0.4); }
+        button.secondary { background: #636e72; }
+
+        .chat-bubble {
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            text-align: left;
+            font-size: 15px;
+            line-height: 1.5;
+            border-left: 5px solid var(--primary);
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ffeaa7;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+    </style>
 </head>
-
 <body>
 
 <div class="topbar">
-XP: <span id="xp">0</span> |
-Streak: <span id="streak">0</span>
+    <div class="stat-box">
+        <span class="stat-label">NIVÅ</span>
+        <span id="level-display">1</span>
+    </div>
+    <div>
+        <div class="progress-container"><div class="progress-bar" id="bar"></div></div>
+        <span style="font-size: 10px; color: #636e72;">XP: <span id="xp-display">0</span>/100</span>
+    </div>
+    <div class="stat-box">
+        <span class="stat-label">STREAK</span>
+        <span id="streak-display">0</span> 🔥
+    </div>
 </div>
 
-<!-- START -->
 <div id="start" class="view active">
-  <div class="card">
-    <h2>🎓 Velg klassetrinn</h2>
-    <select id="grade">
-      <option>1. klasse</option>
-      <option>2. klasse</option>
-      <option>3. klasse</option>
-      <option>4. klasse</option>
-      <option>5. klasse</option>
-      <option>6. klasse</option>
-      <option>7. klasse</option>
-      <option>8. klasse</option>
-      <option>9. klasse</option>
-      <option>10. klasse</option>
-      <option>VG1</option>
-      <option>VG2</option>
-      <option>VG3</option>
-    </select>
-    <button class="big-btn" onclick="start()">Start</button>
-  </div>
+    <div class="card">
+        <h2>Velkommen til 3.0 🎓</h2>
+        <p>Gjør læring til et eventyr.</p>
+        
+        <label>Velg ditt trinn:</label>
+        <select id="grade">
+            <option value="1-4">1.–4. klasse (Barneskole)</option>
+            <option value="5-7">5.–7. klasse (Mellomtrinn)</option>
+            <option value="8-10">8.–10. klasse (Ungdomsskole)</option>
+            <option value="VG">Videregående skole</option>
+        </select>
+
+        <label>Velg fokusområde:</label>
+        <select id="subject">
+            <option value="matte">Matematikk 🔢</option>
+            <option value="naturfag">Naturfag 🧪</option>
+            <option value="norsk">Norsk & Språk 📚</option>
+        </select>
+
+        <button onclick="initApp()">Start Læring</button>
+    </div>
 </div>
 
-<!-- MENY -->
 <div id="menu" class="view">
-  <div class="card">
-    <h2>📚 Hva vil du gjøre?</h2>
-    <button class="big-btn" onclick="show('chat')">🤖 Chat med lærer</button>
-    <button class="big-btn" onclick="show('quiz')">❓ Quiz</button>
-    <button class="big-btn" onclick="show('game1')">🎮 Matte spill</button>
-  </div>
+    <div class="card">
+        <div id="user-welcome" class="badge">Klar for økt?</div>
+        <h2>Hva vil du gjøre?</h2>
+        <button onclick="show('chat')">🤖 Spør AI-Læreren</button>
+        <button onclick="setupQuiz()">❓ Ta en utfordring (Quiz)</button>
+        <button onclick="show('game')" class="secondary">🎮 Mini-spill</button>
+    </div>
 </div>
 
-<!-- CHAT -->
 <div id="chat" class="view">
-  <div class="card">
-    <h2>🤖 Smart lærer</h2>
-    <textarea id="msg" placeholder="Spør om hva som helst..."></textarea>
-    <button onclick="send()">Send</button>
-    <button onclick="speak()">🔊 Les opp svar</button>
-    <p id="chatOut"></p>
-    <button onclick="back()">← Tilbake</button>
-  </div>
+    <div class="card">
+        <h2>AI-Lærer (<span id="current-sub"></span>)</h2>
+        <textarea id="msg" placeholder="Spør om hva som helst..."></textarea>
+        <button onclick="handleChat()">Send Spørsmål</button>
+        <div id="chatOut" class="chat-bubble" style="display:none;"></div>
+        <button onclick="speak()" id="ttsBtn" style="display:none;">🔊 Les opp</button>
+        <button onclick="back()" class="secondary">Tilbake til meny</button>
+    </div>
 </div>
 
-<!-- QUIZ -->
 <div id="quiz" class="view">
-  <div class="card">
-    <h2>Quiz</h2>
-    <p id="q"></p>
-    <input id="ans">
-    <button onclick="check()">Svar</button>
-    <p id="res"></p>
-    <button onclick="back()">←</button>
-  </div>
-</div>
-
-<!-- SPILL -->
-<div id="game1" class="view">
-  <div class="card">
-    <h2>Matte battle</h2>
-    <p id="mathQ"></p>
-    <input id="mathA">
-    <button onclick="checkMath()">Svar</button>
-    <button onclick="back()">←</button>
-  </div>
+    <div class="card">
+        <div class="badge">ADAPTIV QUIZ</div>
+        <h2 id="q-text">Laster oppgave...</h2>
+        <input type="text" id="ans" placeholder="Ditt svar...">
+        <button onclick="checkAnswer()">Sjekk svar</button>
+        <p id="feedback"></p>
+        <button onclick="back()" class="secondary">Avbryt</button>
+    </div>
 </div>
 
 <script>
-let grade;
-let xp=0;
-let streak=0;
-let lastReply="";
+    // State Management
+    let state = {
+        xp: parseInt(localStorage.getItem("xp")) || 0,
+        streak: parseInt(localStorage.getItem("streak")) || 0,
+        grade: "1-4",
+        subject: "matte",
+        lastAIResponse: ""
+    };
 
-// NAV
-function show(id){
- document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
- document.getElementById(id).classList.add("active");
-}
-function back(){ show("menu"); }
-function start(){
- grade=document.getElementById("grade").value;
- show("menu");
-}
+    function initApp() {
+        state.grade = document.getElementById("grade").value;
+        state.subject = document.getElementById("subject").value;
+        document.getElementById("current-sub").innerText = state.subject;
+        document.getElementById("user-welcome").innerText = `Trinn ${state.grade} | ${state.subject}`;
+        show('menu');
+        updateUI();
+    }
 
-// CHAT (SMARTERE)
-async function send(){
- let msg=document.getElementById("msg").value;
- let out=document.getElementById("chatOut");
+    function show(id) {
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+    }
 
- out.innerText="Tenker...";
+    function back() { show("menu"); }
 
- let res=await fetch("http://localhost:3000/ai",{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-    message: msg,
-    grade: grade,
-    mode: "simple_explain" // viktig!
-  })
- });
+    // AI Logikk (Simulert for demo, her kobler du til din API)
+    async function handleChat() {
+        const input = document.getElementById("msg").value;
+        const out = document.getElementById("chatOut");
+        out.style.display = "block";
+        out.innerText = "Tenker ut et pedagogisk svar...";
 
- let data=await res.json();
- lastReply=data.reply;
- out.innerText=data.reply;
-}
+        // Her sender du state.grade og state.subject til APIet ditt
+        setTimeout(() => {
+            let response = "";
+            if(state.grade === "1-4") {
+                response = "Det er et godt spørsmål! Tenk på det som en lek. Vil du at jeg skal forklare det med en tegning?";
+            } else if(state.grade === "VG") {
+                response = `Analysen av ${input} krever at vi ser på de underliggende mekanismene i ${state.subject}. La oss drøfte dette nærmere.`;
+            } else {
+                response = `Her er en forklaring på ${input} som passer for deg på trinn ${state.grade}.`;
+            }
+            
+            state.lastAIResponse = response;
+            out.innerText = response;
+            document.getElementById("ttsBtn").style.display = "block";
+            addXP(5);
+        }, 800);
+    }
 
-// 🔊 LYTTEFUNKSJON
-function speak(){
- let utterance=new SpeechSynthesisUtterance(lastReply);
- utterance.lang="no-NO";
- speechSynthesis.speak(utterance);
-}
+    // Adaptiv Quiz System
+    let currentQuizAns = null;
+    function setupQuiz() {
+        show('quiz');
+        let a, b;
+        const multiplier = state.grade === "1-4" ? 10 : state.grade === "5-7" ? 50 : 100;
+        
+        a = Math.floor(Math.random() * multiplier);
+        b = Math.floor(Math.random() * multiplier);
+        
+        document.getElementById("q-text").innerText = `Hva er ${a} + ${b}?`;
+        currentQuizAns = a + b;
+        document.getElementById("ans").value = "";
+        document.getElementById("feedback").innerText = "";
+    }
 
-// QUIZ
-let currentQ;
-function newQ(){
- let a=Math.floor(Math.random()*10);
- let b=Math.floor(Math.random()*10);
- currentQ=a+b;
- document.getElementById("q").innerText=`Hva er ${a}+${b}?`;
-}
-newQ();
+    function checkAnswer() {
+        const userAns = parseInt(document.getElementById("ans").value);
+        const fb = document.getElementById("feedback");
+        
+        if(userAns === currentQuizAns) {
+            fb.innerHTML = "<span style='color:green'>Riktig! 🌟</span>";
+            state.streak++;
+            addXP(20);
+            setTimeout(setupQuiz, 1500);
+        } else {
+            fb.innerHTML = "<span style='color:red'>Prøv igjen! Du lærer best av feil.</span>";
+            state.streak = 0;
+            updateUI();
+        }
+    }
 
-function check(){
- let val=parseInt(document.getElementById("ans").value);
- if(val===currentQ){
-  streak++;
-  xp+=10*streak;
-  document.getElementById("res").innerText="Riktig!";
- } else {
-  streak=0;
-  document.getElementById("res").innerText="Feil!";
- }
- updateStats();
- newQ();
-}
+    // Gamification motor
+    function addXP(amount) {
+        state.xp += amount;
+        if(state.xp >= 100) {
+            state.xp -= 100;
+            alert("NIVÅ OPP! 🎉 Du er nå på et høyere nivå.");
+        }
+        save();
+        updateUI();
+    }
 
-// SPILL
-let mathAnswer;
-function newMath(){
- let a=Math.floor(Math.random()*20);
- let b=Math.floor(Math.random()*20);
- mathAnswer=a*b;
- document.getElementById("mathQ").innerText=`${a} × ${b}`;
-}
-newMath();
+    function updateUI() {
+        document.getElementById("xp-display").innerText = state.xp;
+        document.getElementById("streak-display").innerText = state.streak;
+        document.getElementById("level-display").innerText = Math.floor(localStorage.getItem("xp") / 100) + 1 || 1;
+        document.getElementById("bar").style.width = state.xp + "%";
+    }
 
-function checkMath(){
- let val=parseInt(document.getElementById("mathA").value);
- if(val===mathAnswer){
-  xp+=20;
-  document.getElementById("mathQ").innerText="🔥 Riktig!";
- } else {
-  document.getElementById("mathQ").innerText="❌ Feil!";
- }
- updateStats();
- newMath();
-}
+    function save() {
+        localStorage.setItem("xp", state.xp);
+        localStorage.setItem("streak", state.streak);
+    }
 
-// STATS
-function updateStats(){
- document.getElementById("xp").innerText=xp;
- document.getElementById("streak").innerText=streak;
-}
+    function speak() {
+        const u = new SpeechSynthesisUtterance(state.lastAIResponse);
+        u.lang = "no-NO";
+        u.rate = 0.9; // Litt saktere for læring
+        speechSynthesis.speak(u);
+    }
+
+    updateUI();
 </script>
 
 </body>
