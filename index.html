@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<title>Lærer Hjelp 2.0</title>
+
+<style>
+body {
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:white;
+}
+
+.view { display:none; }
+.active { display:block; }
+
+.card {
+  background:white;
+  color:black;
+  padding:25px;
+  border-radius:20px;
+  margin:15px;
+}
+
+button {
+  padding:18px;
+  border:none;
+  border-radius:15px;
+  background:#667eea;
+  color:white;
+  cursor:pointer;
+  font-size:18px;
+  width:100%;
+  margin-top:10px;
+}
+
+button:hover { background:#4c5fd7; }
+
+.topbar {
+  padding:15px;
+  background:black;
+  font-size:18px;
+}
+
+textarea, input {
+  width:100%;
+  padding:15px;
+  margin-top:10px;
+  border-radius:10px;
+  border:1px solid #ccc;
+  font-size:16px;
+}
+
+.big-btn {
+  font-size:22px;
+  padding:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+XP: <span id="xp">0</span> |
+Streak: <span id="streak">0</span>
+</div>
+
+<!-- START -->
+<div id="start" class="view active">
+  <div class="card">
+    <h2>🎓 Velg klassetrinn</h2>
+    <select id="grade">
+      <option>1. klasse</option>
+      <option>2. klasse</option>
+      <option>3. klasse</option>
+      <option>4. klasse</option>
+      <option>5. klasse</option>
+      <option>6. klasse</option>
+      <option>7. klasse</option>
+      <option>8. klasse</option>
+      <option>9. klasse</option>
+      <option>10. klasse</option>
+      <option>VG1</option>
+      <option>VG2</option>
+      <option>VG3</option>
+    </select>
+    <button class="big-btn" onclick="start()">Start</button>
+  </div>
+</div>
+
+<!-- MENY -->
+<div id="menu" class="view">
+  <div class="card">
+    <h2>📚 Hva vil du gjøre?</h2>
+    <button class="big-btn" onclick="show('chat')">🤖 Chat med lærer</button>
+    <button class="big-btn" onclick="show('quiz')">❓ Quiz</button>
+    <button class="big-btn" onclick="show('game1')">🎮 Matte spill</button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat" class="view">
+  <div class="card">
+    <h2>🤖 Smart lærer</h2>
+    <textarea id="msg" placeholder="Spør om hva som helst..."></textarea>
+    <button onclick="send()">Send</button>
+    <button onclick="speak()">🔊 Les opp svar</button>
+    <p id="chatOut"></p>
+    <button onclick="back()">← Tilbake</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="view">
+  <div class="card">
+    <h2>Quiz</h2>
+    <p id="q"></p>
+    <input id="ans">
+    <button onclick="check()">Svar</button>
+    <p id="res"></p>
+    <button onclick="back()">←</button>
+  </div>
+</div>
+
+<!-- SPILL -->
+<div id="game1" class="view">
+  <div class="card">
+    <h2>Matte battle</h2>
+    <p id="mathQ"></p>
+    <input id="mathA">
+    <button onclick="checkMath()">Svar</button>
+    <button onclick="back()">←</button>
+  </div>
+</div>
+
+<script>
+let grade;
+let xp=0;
+let streak=0;
+let lastReply="";
+
+// NAV
+function show(id){
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+}
+function back(){ show("menu"); }
+function start(){
+ grade=document.getElementById("grade").value;
+ show("menu");
+}
+
+// CHAT (SMARTERE)
+async function send(){
+ let msg=document.getElementById("msg").value;
+ let out=document.getElementById("chatOut");
+
+ out.innerText="Tenker...";
+
+ let res=await fetch("http://localhost:3000/ai",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+    message: msg,
+    grade: grade,
+    mode: "simple_explain" // viktig!
+  })
+ });
+
+ let data=await res.json();
+ lastReply=data.reply;
+ out.innerText=data.reply;
+}
+
+// 🔊 LYTTEFUNKSJON
+function speak(){
+ let utterance=new SpeechSynthesisUtterance(lastReply);
+ utterance.lang="no-NO";
+ speechSynthesis.speak(utterance);
+}
+
+// QUIZ
+let currentQ;
+function newQ(){
+ let a=Math.floor(Math.random()*10);
+ let b=Math.floor(Math.random()*10);
+ currentQ=a+b;
+ document.getElementById("q").innerText=`Hva er ${a}+${b}?`;
+}
+newQ();
+
+function check(){
+ let val=parseInt(document.getElementById("ans").value);
+ if(val===currentQ){
+  streak++;
+  xp+=10*streak;
+  document.getElementById("res").innerText="Riktig!";
+ } else {
+  streak=0;
+  document.getElementById("res").innerText="Feil!";
+ }
+ updateStats();
+ newQ();
+}
+
+// SPILL
+let mathAnswer;
+function newMath(){
+ let a=Math.floor(Math.random()*20);
+ let b=Math.floor(Math.random()*20);
+ mathAnswer=a*b;
+ document.getElementById("mathQ").innerText=`${a} × ${b}`;
+}
+newMath();
+
+function checkMath(){
+ let val=parseInt(document.getElementById("mathA").value);
+ if(val===mathAnswer){
+  xp+=20;
+  document.getElementById("mathQ").innerText="🔥 Riktig!";
+ } else {
+  document.getElementById("mathQ").innerText="❌ Feil!";
+ }
+ updateStats();
+ newMath();
+}
+
+// STATS
+function updateStats(){
+ document.getElementById("xp").innerText=xp;
+ document.getElementById("streak").innerText=streak;
+}
+</script>
+
+</body>
+</html>
